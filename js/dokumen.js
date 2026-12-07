@@ -341,17 +341,21 @@ export function editorBaris({ barang, hargaAwal = (b) => b.harga_jual, infoBaran
       subtotal,
       label: () => pilih.value,
     };
+    let idTerakhir = null; // barang terakhir yang harganya sudah diisi
     pilih.addEventListener('change', () => {
       const b = r.barang();
       pilih.classList.toggle('tidak-valid', !!pilih.value && !b);
       info.textContent = b ? (infoBarang?.(b) ?? b.satuan) : (pilih.value ? 'Barang tidak ditemukan' : '');
-      if (b && denganHarga && !harga.value) harga.value = hargaAwal(b) ?? 0;
+      // Barang diganti: harga ikut diganti dengan harga bawaan barang yang baru.
+      if (b && denganHarga && (b.id !== idTerakhir || !harga.value)) harga.value = hargaAwal(b) ?? 0;
+      if (b) idTerakhir = b.id;
       hitungUlang();
     });
     for (const el of [qty, harga, dp, dn, pp]) el.addEventListener('input', hitungUlang);
     if (awal) {
       const b = barang.find((x) => x.id === awal.barang_id);
       pilih.value = b ? namaKode(b) : '';
+      idTerakhir = b?.id ?? null;
       info.textContent = b ? (infoBarang?.(b) ?? b.satuan) : '';
       qty.value = Number(awal.qty ?? 0);
       harga.value = Number(awal.harga ?? 0);
