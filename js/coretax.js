@@ -4,6 +4,67 @@ import { state, pid } from './state.js';
 import { h, toast, modal } from './ui.js';
 import { isian, pilihan, awalBulan, hariIni, tgl } from './dokumen.js';
 
+// Referensi Coretax (Sample Faktur PK Template v1.6.1 DJP).
+export const KODE_TRANSAKSI = [
+  ['01', '01 - kepada selain Pemungut PPN'],
+  ['02', '02 - kepada Pemungut PPN Instansi Pemerintah'],
+  ['03', '03 - kepada Pemungut PPN selain Instansi Pemerintah'],
+  ['04', '04 - DPP Nilai Lain'],
+  ['05', '05 - Besaran tertentu'],
+  ['06', '06 - kepada orang pribadi pemegang paspor luar negeri (16E UU PPN)'],
+  ['07', '07 - penyerahan dengan fasilitas PPN atau PPN dan PPnBM tidak dipungut/ditanggung pemerintah'],
+  ['08', '08 - penyerahan dengan fasilitas dibebaskan PPN atau PPN dan PPnBM'],
+  ['09', '09 - penyerahan aktiva yang menurut tujuan semula tidak diperjualbelikan (16D UU PPN)'],
+  ['10', '10 - Penyerahan lainnya'],
+];
+const nomorTD = (awal, daftar) => daftar.map((k, i) => [`${awal}${String(i + 1).padStart(2, '0')}`, `${i + 1} - ${k}`]);
+export const KET_TAMBAHAN = {
+  '07': nomorTD('TD.005', ['untuk Kawasan Bebas', 'untuk Tempat Penimbunan Berikat', 'untuk Hibah dan Bantuan Luar Negeri', 'untuk Avtur',
+    'untuk Lainnya', 'untuk Kontraktor Perjanjian Karya Pengusahaan Pertambangan Batubara Generasi I',
+    'untuk Penyerahan bahan bakar minyak untuk Kapal Angkutan Laut Luar Negeri', 'untuk Penyerahan jasa kena pajak terkait alat angkutan tertentu',
+    'untuk Penyerahan BKP Tertentu di KEK', 'untuk BKP tertentu yang bersifat strategis berupa anode slime',
+    'untuk Penyerahan alat angkutan tertentu dan/atau Jasa Kena Pajak terkait alat angkutan tertentu',
+    'untuk Penyerahan kepada Kontraktor Kerja Sama Migas (PP 27 Tahun 2017)',
+    'Penyerahan Rumah Tapak dan Satuan Rumah Susun Ditanggung Pemerintah TA 2025',
+    'Penyerahan Jasa Sewa Ruangan atau Bangunan Kepada Pedagang Eceran DTP TA 2021',
+    'Penyerahan Barang dan Jasa Dalam Rangka Penanganan Pandemi COVID-19 (PMK 239/PMK.03/2020)',
+    'Insentif PMK-103/PMK.010/2021 Rumah Tapak dan Unit Hunian Rumah Susun DTP TA 2021', 'Kawasan Ekonomi Khusus PP nomor 40 Tahun 2021',
+    'Kawasan Bebas PP nomor 41 Tahun 2021', 'Penyerahan Rumah Tapak dan Unit Hunian Rumah Susun DTP TA 2022',
+    'PPN Ditanggung Pemerintah dalam rangka Penanganan Pandemi Corona Virus',
+    'Penyerahan kepada Kontraktor Kerja Sama Migas (PP 53 Tahun 2017)', 'BKP strategis tertentu dalam bentuk anode slime dan emas butiran',
+    'untuk penyerahan kertas koran dan/atau majalah', 'PPN Ditanggung Pemerintah', 'BKP dan JKP tertentu',
+    'Penyerahan BKP dan JKP di Ibu Kota Negara baru', 'Penyerahan kendaraan listrik berbasis baterai',
+    'Insentif Tambahan Rumah Tapak dan Satuan Rumah Susun DTP TA 2025', 'PPN atas Penyerahan Hewan Khusus Tertentu Berupa Kuda DTP TA 2025',
+    'PPN atas Penyerahan Bekal Khusus Operasi Tertentu DTP TA 2025', 'Penyerahan Rumah Tapak dan Satuan Rumah Susun DTP TA 2026']),
+  '08': nomorTD('TD.005', ['untuk BKP dan JKP Tertentu', 'untuk BKP Tertentu yang Bersifat Strategis', 'untuk Jasa Kebandarudaraan', 'untuk Lainnya',
+    'untuk BKP Tertentu yang Bersifat Strategis sesuai PP Nomor 81 Tahun 2015',
+    'untuk Penyerahan Jasa Kepelabuhan Tertentu untuk kegiatan angkutan laut Luar Negeri', 'untuk Penyerahan Air Bersih',
+    'Penyerahan BKP tertentu yang bersifat strategis berdasarkan PP 48 Tahun 2020',
+    'Penyerahan kepada Perwakilan Negara Asing dan Badan Internasional serta Pejabatnya', 'BKP dan JKP tertentu']),
+};
+export const CAP_FASILITAS = {
+  '07': nomorTD('TD.011', ['PPN Tidak Dipungut berdasarkan PP Nomor 10 Tahun 2012', 'PPN atau PPN dan PPnBM tidak dipungut',
+    'PPN dan PPnBM Tidak Dipungut', 'PPN Tidak Dipungut Sesuai PP Nomor 71 Tahun 2012', '(Tidak ada Cap)',
+    'PPN dan/atau PPnBM tidak dipungut berdasarkan PMK No. 194/PMK.03/2012', 'PPN Tidak Dipungut Berdasarkan PP Nomor 15 Tahun 2015',
+    'PPN Tidak Dipungut Berdasarkan PP Nomor 69 Tahun 2015', 'PPN Tidak Dipungut Berdasarkan PP Nomor 96 Tahun 2015',
+    'PPN Tidak Dipungut Berdasarkan PP Nomor 106 Tahun 2015', 'PPN Tidak Dipungut Sesuai PP Nomor 50 Tahun 2019',
+    'PPN atau PPN dan PPnBM Tidak Dipungut Sesuai PP Nomor 27 Tahun 2017', 'PPN DTP Eksekusi PMK Nomor 13 Tahun 2025',
+    'PPN DTP Eks PMK 102/PMK.010/2021', 'PPN DTP Eks PMK 239/PMK.03/2020', 'Insentif PPN DTP Eksekusi PMK Nomor 103/PMK.010/2021',
+    'PPN Tidak Dipungut Berdasarkan PP Nomor 40 Tahun 2021', 'PPN Tidak Dipungut Berdasarkan PP Nomor 41 Tahun 2021',
+    'PPN DTP Eks PMK 6/PMK.010/2022', 'PPN DTP Eksekusi PMK Nomor 226/PMK.03/2021',
+    'PPN atau PPN dan PPnBM Tidak Dipungut Sesuai PP Nomor 53 Tahun 2017', 'PPN tidak dipungut berdasarkan PP Nomor 70 Tahun 2021',
+    'PPN DTP Ex PMK-125/PMK.01/2020', '(Tidak ada Cap)', 'PPN tidak dipungut berdasarkan PP Nomor 49 Tahun 2022',
+    'PPN tidak dipungut berdasarkan PP Nomor 12 Tahun 2023', 'PPN DTP berdasarkan PMK Nomor 12 Tahun 2025',
+    'PPN DTP Eksekusi PMK Nomor 60 Tahun 2025', 'PPN DTP berdasarkan PMK Nomor 61 Tahun 2025',
+    'PPN DTP berdasarkan PMK Nomor 44 Tahun 2025', 'PPN DTP berdasarkan PMK Nomor 90 Tahun 2025']),
+  '08': nomorTD('TD.011', ['PPN Dibebaskan Sesuai PP Nomor 146 Tahun 2000 sebagaimana diubah PP Nomor 38 Tahun 2003',
+    'PPN Dibebaskan Sesuai PP Nomor 12 Tahun 2001 sebagaimana terakhir diubah PP Nomor 31 Tahun 2007',
+    'PPN dibebaskan berdasarkan PP Nomor 28 Tahun 2009', '(Tidak ada cap)', 'PPN Dibebaskan Sesuai PP Nomor 81 Tahun 2015',
+    'PPN Dibebaskan Berdasarkan PP Nomor 74 Tahun 2015', '(tanpa cap)',
+    'PPN Dibebaskan Sesuai PP Nomor 81 Tahun 2015 sebagaimana diubah PP 48 Tahun 2020', 'PPN Dibebaskan Berdasarkan PP Nomor 47 Tahun 2020',
+    'PPN Dibebaskan berdasarkan PP Nomor 49 Tahun 2022']),
+};
+
 // Kode satuan Coretax untuk barang.
 export const SATUAN_CORETAX = [
   ['UM.0033', 'Lainnya'], ['UM.0021', 'Piece'], ['UM.0018', 'Unit'], ['UM.0019', 'Set'], ['UM.0017', 'Lusin'],
@@ -37,7 +98,7 @@ function pembeli(c) {
   if (npwp) return { tin: npwp, dok: 'TIN', nomor: '', idtku: nitku.length === 22 ? nitku : `${npwp}000000` };
   const nik = digit(c?.nik);
   if (nik.length === 16) return { tin: '0000000000000000', dok: 'National ID', nomor: nik, idtku: `${nik}000000` };
-  return { tin: '0000000000000000', dok: 'Other', nomor: '-', idtku: '000000', tanpaIdentitas: true };
+  return { tin: '0000000000000000', dok: 'Other ID', nomor: '-', idtku: '000000', tanpaIdentitas: true };
 }
 
 // Tarif PPN keseluruhan faktur bila PPN dicatat di total, bukan per baris (dibulatkan ke angka bulat terdekat).
@@ -48,6 +109,7 @@ function tarifKepala(f, baris) {
   return Math.abs(t - Math.round(t)) < 0.05 ? Math.round(t) : t;
 }
 
+// kodeTransaksi: kode untuk faktur lama yang belum punya kode transaksi sendiri
 // tanpaPpn: perlakuan faktur yang tidak mencatat PPN sama sekali
 //   'tambah11'   = harga belum termasuk PPN, tambahkan PPN 11%
 //   'termasuk11' = harga sudah termasuk PPN 11%
@@ -58,7 +120,7 @@ export function buatXmlCoretax({ perusahaan, faktur, detail, customerMap, barang
   const perFaktur = new Map();
   for (const d of detail) (perFaktur.get(d.faktur_id) ?? perFaktur.set(d.faktur_id, []).get(d.faktur_id)).push(d);
 
-  const catatan = { tanpaIdentitas: new Set(), tanpaAlamat: new Set(), tanpaPpn: [], dilewati: [], satuanLainnya: new Set() };
+  const catatan = { tanpaIdentitas: new Set(), tanpaAlamat: new Set(), tanpaPpn: [], dilewati: [], satuanLainnya: new Set(), tanpaKode: [] };
   const isi = [];
   let total = { dpp: 0, ppn: 0 };
 
@@ -66,9 +128,14 @@ export function buatXmlCoretax({ perusahaan, faktur, detail, customerMap, barang
     const baris = (perFaktur.get(f.id) ?? []).sort((a, b) => a.urutan - b.urutan);
     if (!baris.length) continue;
     const c = customerMap[f.customer_id];
+    const kodeF = f.kode_transaksi || kodeTransaksi;
+    if (!f.kode_transaksi) catatan.tanpaKode.push(f.nomor);
     const adaPpnBaris = baris.some((b) => Number(b.ppn_persen) > 0);
     let tarifUmum = adaPpnBaris ? 0 : tarifKepala(f, baris);
     let termasuk = false;
+    // Kode 07/08: PPN tidak dipungut/dibebaskan, jadi faktur di aplikasi memang tanpa PPN.
+    // PPN-nya tetap dihitung untuk dicantumkan di faktur pajak.
+    if (!adaPpnBaris && !tarifUmum && (kodeF === '07' || kodeF === '08')) tarifUmum = 11;
     if (!adaPpnBaris && !tarifUmum) {
       catatan.tanpaPpn.push(f.nomor);
       if (tanpaPpn === 'lewati') { catatan.dilewati.push(f.nomor); continue; }
@@ -122,11 +189,11 @@ export function buatXmlCoretax({ perusahaan, faktur, detail, customerMap, barang
     isi.push(`    <TaxInvoice>
       <TaxInvoiceDate>${f.tanggal}</TaxInvoiceDate>
       <TaxInvoiceOpt>Normal</TaxInvoiceOpt>
-      <TrxCode>${esc(kodeTransaksi)}</TrxCode>
-      <AddInfo />
-      <CustomDoc />
+      <TrxCode>${esc(kodeF)}</TrxCode>
+      ${f.ket_tambahan ? `<AddInfo>${esc(f.ket_tambahan)}</AddInfo>` : '<AddInfo />'}
+      ${f.dok_pendukung ? `<CustomDoc>${esc(f.dok_pendukung)}</CustomDoc>` : '<CustomDoc />'}
       <RefDesc>${esc(f.nomor)}</RefDesc>
-      <FacilityStamp />
+      ${f.cap_fasilitas ? `<FacilityStamp>${esc(f.cap_fasilitas)}</FacilityStamp>` : '<FacilityStamp />'}
       <SellerIDTKU>${npwpPenjual}000000</SellerIDTKU>
       <BuyerTin>${b0.tin}</BuyerTin>
       <BuyerDocument>${b0.dok}</BuyerDocument>
@@ -166,10 +233,7 @@ async function ambilSemua(query) {
 export function dialogCoretax() {
   const dari = h('input', { type: 'date', value: awalBulan(), required: true });
   const sampai = h('input', { type: 'date', value: hariIni(), required: true });
-  const kode = pilihan([
-    { value: '04', label: '04 - DPP nilai lain (PPN 12% x 11/12)' },
-    { value: '01', label: '01 - Kepada pihak yang bukan pemungut PPN' },
-  ], { nilai: '04' });
+  const kode = pilihan(KODE_TRANSAKSI.filter(([k]) => k !== '07' && k !== '08').map(([value, label]) => ({ value, label })), { nilai: '04' });
   const tanpaPpn = pilihan([
     { value: 'tambah11', label: 'Harga belum termasuk PPN, tambahkan PPN 11%' },
     { value: 'termasuk11', label: 'Harga sudah termasuk PPN 11%' },
@@ -215,7 +279,8 @@ export function dialogCoretax() {
           ? `File XML berisi ${r.jumlah} faktur (${tgl(dari.value)} s.d. ${tgl(sampai.value)}), DPP ${rp(r.dpp)}, PPN ${rp(r.ppn)}. File sudah diunduh.`
           : 'Tidak ada faktur yang masuk ke file.'),
         h('ul', { class: 'daftar-peringatan' },
-          daftar('Customer tanpa NPWP/NIK yang valid, dikirim sebagai identitas "Other". Lengkapi di Master Data → Customer', [...c.tanpaIdentitas]),
+          daftar(`Faktur lama tanpa kode transaksi, memakai kode ${kode.value}`, c.tanpaKode),
+          daftar('Customer tanpa NPWP/NIK yang valid, dikirim sebagai identitas "Other ID". Lengkapi di Master Data → Customer', [...c.tanpaIdentitas]),
           daftar('Customer tanpa alamat', [...c.tanpaAlamat]),
           daftar(tanpaPpn.value === 'lewati' ? 'Faktur tanpa PPN, tidak dimasukkan' : 'Faktur tanpa PPN di aplikasi, PPN 11% dihitung otomatis', c.tanpaPpn),
           daftar('Satuan yang dikirim sebagai "Lainnya" (UM.0033). Bisa diatur per barang di Master Data → Barang', [...c.satuanLainnya])),
@@ -233,7 +298,7 @@ export function dialogCoretax() {
     h('div', { class: 'form-grid' },
       isian('Dari tanggal', dari, { wajib: true }),
       isian('Sampai tanggal', sampai, { wajib: true }),
-      isian('Kode transaksi', kode, { penuh: true }),
+      isian('Kode transaksi untuk faktur lama', kode, { penuh: true, hint: 'Hanya dipakai untuk faktur yang dibuat sebelum ada pilihan kode transaksi.' }),
       isian('Faktur yang tidak mencatat PPN', tanpaPpn, { penuh: true })),
     h('div', { class: 'form-aksi' }, tombol),
     hasil), { lebar: true });

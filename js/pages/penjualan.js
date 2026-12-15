@@ -6,7 +6,7 @@ import {
   namaKode, opsi, rpc, hariIni, tambahHari, tgl, stokGudang, barangPilihan, cekTanpaLanjutan, cekNomorGanda,
 } from '../dokumen.js';
 import { cetakFakturJual } from '../cetak-faktur.js';
-import { dialogCoretax } from '../coretax.js';
+import { dialogCoretax, KODE_TRANSAKSI, KET_TAMBAHAN, CAP_FASILITAS } from '../coretax.js';
 
 const satuan = (m, id) => m.barangMap[id]?.satuan ?? '';
 const namaBarang = (m, id) => namaKode(m.barangMap[id]);
@@ -50,6 +50,33 @@ async function formFakturJual(ctx, lama) {
   tanggal.addEventListener('change', () => { jatuhTempo.value = tambahHari(tanggal.value, 30); });
   const nomor = h('input', { placeholder: 'Kosongkan untuk nomor otomatis', value: lama?.nomor ?? '' });
   const ket = h('textarea', { rows: 2 }, lama?.keterangan ?? '');
+
+  // Kode transaksi faktur pajak (Coretax). Kode 07 dan 08 butuh keterangan tambahan dan cap fasilitas.
+  const ketTambahan = pilihan([], {});
+  const capFasilitas = pilihan([], {});
+  const dokPendukung = h('input', { readonly: true, value: '0' });
+  const isiOpsi = (sel, daftar, kosong, nilai) => sel.replaceChildren(
+    kosong && h('option', { value: '' }, kosong),
+    ...daftar.map(([v, l]) => h('option', { value: v, selected: v === nilai }, l)));
+  const tambahanPajak = h('div', { class: 'form-grid form-penuh' });
+  const kodeTrx = pilihan(KODE_TRANSAKSI.map(([value, label]) => ({ value, label })), {
+    kosong: '- Pilih kode transaksi -', wajib: true, nilai: lama?.kode_transaksi ?? '',
+    onchange: () => aturPajak(),
+  });
+  const aturPajak = (awal = false) => {
+    const k = kodeTrx.value;
+    const fasilitas = k === '07' || k === '08';
+    tambahanPajak.hidden = !fasilitas;
+    if (!fasilitas) return;
+    isiOpsi(ketTambahan, KET_TAMBAHAN[k], null, awal ? lama?.ket_tambahan : (k === '08' ? 'TD.00501' : ''));
+    isiOpsi(capFasilitas, CAP_FASILITAS[k], 'Tidak Ada', awal ? lama?.cap_fasilitas : '');
+    tambahanPajak.replaceChildren(
+      isian('Keterangan Tambahan', ketTambahan, { wajib: true }),
+      isian('Cap Fasilitas', capFasilitas),
+      k === '08' && isian('Dokumen Pendukung', dokPendukung, { hint: 'Otomatis 0 untuk kode 08.' }));
+  };
+  aturPajak(true);
+
   if (lama) {
     customer.setNilai(lama.customer_id);
     editor.isi(rowsLama);
@@ -67,20 +94,28 @@ async function formFakturJual(ctx, lama) {
         isian('Jatuh Tempo', jatuhTempo, { wajib: true, hint: 'Otomatis 30 hari dari tanggal faktur.' }),
         isian('Pembayaran', bayar),
         isian('Nomor Faktur', cekNomorGanda(nomor, 'faktur_penjualan', lama?.id), { hint: 'Untuk faktur tulis dari sales, ketik nomornya di sini.' }),
+        isian('Kode Transaksi Faktur Pajak', kodeTrx, { wajib: true, penuh: true }),
+        tambahanPajak,
         isian('Keterangan', ket, { penuh: true })),
       h('h3', {}, 'Barang'),
       editor.el,
       total.el),
     kumpulkan: () => {
       if (!customer.nilai()) throw new Error('Pilih customer dari daftar yang muncul saat mengetik.');
+      if (!kodeTrx.value) throw new Error('Pilih kode transaksi faktur pajak.');
+      const fasilitas = kodeTrx.value === '07' || kodeTrx.value === '08';
       return {
         id: lama?.id, perusahaan_id: pid(), customer_id: customer.nilai(), sales_id: sales.value || null, gudang_id: gudang.value,
         jenis_bayar: bayar.value, tanggal: tanggal.value, jatuh_tempo: jatuhTempo.value, nomor: nomor.value,
         keterangan: ket.value || null, ...total.nilai(), baris: editor.ambil(),
+        kode_transaksi: kodeTrx.value,
+        ket_tambahan: fasilitas ? ketTambahan.value || null : null,
+        cap_fasilitas: fasilitas ? capFasilitas.value || null : null,
+        dok_pendukung: kodeTrx.value === '08' ? '0' : null,
       };
     },
     simpan: async (p) => {
-      const id = await rpc('simpan_faktur_penjualan', { p });
+      const id = await rpc('simpan_faktur_penjualan_pajak', { p });
       toast(lama ? 'Perubahan faktur tersimpan. Stok sudah disesuaikan.' : 'Faktur tersimpan. Stok sudah dikurangi.');
       await ctx.muatUlang();
       const dok = await q(sb.from('faktur_penjualan').select('*').eq('id', id).single());
@@ -102,6 +137,9 @@ async function detailFakturJual(dok, ctx) {
       ['Sales', ctx.salesMap[dok.sales_id]?.nama],
       ['Gudang', ctx.gudangMap[dok.gudang_id]?.nama],
       ['Pembayaran', dok.jenis_bayar === 'tunai' ? 'Tunai' : 'Kredit'],
+      ['Kode transaksi', KODE_TRANSAKSI.find(([k]) => k === dok.kode_transaksi)?.[1]],
+      dok.ket_tambahan && ['Keterangan tambahan', KET_TAMBAHAN[dok.kode_transaksi]?.find(([k]) => k === dok.ket_tambahan)?.[1] ?? dok.ket_tambahan],
+      dok.cap_fasilitas && ['Cap fasilitas', CAP_FASILITAS[dok.kode_transaksi]?.find(([k]) => k === dok.cap_fasilitas)?.[1] ?? dok.cap_fasilitas],
       ['Keterangan', dok.keterangan],
     ],
     kolom: [
@@ -144,6 +182,7 @@ export const halamanFakturJual = halamanDaftar({
   kolom: [
     { label: 'Customer', isi: (r) => r.nama_customer },
     { label: 'Sales', isi: (r, m) => m.salesMap[r.sales_id]?.nama ?? '-' },
+    { label: 'Kode Pajak', isi: (r) => r.kode_transaksi ?? '-' },
     { label: 'Jatuh Tempo', isi: (r) => tgl(r.jatuh_tempo) },
     { label: 'Total', kelas: 'kanan', isi: (r) => rupiah(r.total) },
   ],
