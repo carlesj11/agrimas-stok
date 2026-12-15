@@ -145,7 +145,9 @@ export function halamanDaftar(cfg) {
     konten.replaceChildren(
       h('div', { class: 'kepala-halaman' },
         h('div', {}, h('h1', {}, judul), deskripsi && h('p', { class: 'deskripsi' }, deskripsi)),
-        tombolBuat && h('button', { class: 'tombol tombol-utama', onclick: () => tombolBuat.aksi({ ...ctx, muatUlang: muat }) }, tombolBuat.label)),
+        h('div', { class: 'aksi-kepala' },
+          (cfg.tombolLain ?? []).map((t) => h('button', { class: 'tombol', onclick: () => t.aksi({ ...ctx, muatUlang: muat }) }, t.label)),
+          tombolBuat && h('button', { class: 'tombol tombol-utama', onclick: () => tombolBuat.aksi({ ...ctx, muatUlang: muat }) }, tombolBuat.label))),
       h('div', { class: 'saringan' },
         h('label', { class: 'saringan-tgl' }, 'Dari', h('input', { type: 'date', value: dari, onchange: (e) => { dari = e.target.value; muat(); } })),
         h('label', { class: 'saringan-tgl' }, 'Sampai', h('input', { type: 'date', value: sampai, onchange: (e) => { sampai = e.target.value; muat(); } })),

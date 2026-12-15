@@ -2,6 +2,7 @@ import { sb, q } from '../db.js';
 import { pid, isKelola } from '../state.js';
 import { halamanMaster } from '../crud.js';
 import { h, tabel, modal, toast, angka, rupiah, konfirmasi } from '../ui.js';
+import { SATUAN_CORETAX } from '../coretax.js';
 
 const fKode = { key: 'kode', label: 'Kode', required: true };
 const fNama = { key: 'nama', label: 'Nama', required: true };
@@ -29,6 +30,8 @@ export const halamanBarang = halamanMaster({
     { key: 'harga_jual', label: 'Harga Jual (Rp)', type: 'number' },
     { key: 'harga_beli', label: 'Harga Beli Standar (Rp)', type: 'number', hint: 'Dipakai bila supplier belum punya harga khusus.' },
     { key: 'stok_minimum', label: 'Stok Minimum', type: 'number', hint: 'Muncul di Beranda bila stok di bawah angka ini.' },
+    { key: 'kode_coretax', label: 'Kode Barang Coretax', placeholder: '000000', hint: '6 digit untuk faktur pajak. Kosongkan untuk 000000.' },
+    { key: 'satuan_coretax', label: 'Satuan Coretax', type: 'select', options: SATUAN_CORETAX.map(([v, n]) => ({ value: v, label: `${n} (${v})` })), hint: 'Kosong (-) = ditebak dari satuan; yang tidak dikenali menjadi Lainnya.' },
     fKet,
   ],
   aksiTambahan: (r) => h('button', { class: 'tombol tombol-kecil', onclick: () => detailBarang(r) }, 'Detail'),
@@ -146,7 +149,15 @@ export const halamanCustomer = halamanMaster({
   judul: 'Customer',
   tabel: 'customer',
   kolom: [kKode, kNama, { label: 'Kota', isi: (r) => r.kota ?? '' }, { label: 'Telepon', isi: (r) => r.telepon ?? '' }],
-  field: [fKode, fNama, fAlamat, fKota, fTelepon, fKet],
+  cari: ['kode', 'nama', 'npwp', 'nik'],
+  field: [
+    fKode, fNama, fAlamat, fKota, fTelepon,
+    { key: 'npwp', label: 'NPWP', placeholder: '16 digit', hint: 'Untuk faktur pajak Coretax. NPWP lama 15 digit juga boleh.' },
+    { key: 'nik', label: 'NIK', placeholder: '16 digit', hint: 'Diisi bila customer tidak punya NPWP.' },
+    { key: 'nitku', label: 'NITKU', placeholder: '22 digit', hint: 'Kosongkan bila pusat (otomatis NPWP + 000000).' },
+    { key: 'email', label: 'Email', type: 'email' },
+    fKet,
+  ],
 });
 
 export const halamanSales = halamanMaster({

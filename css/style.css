@@ -345,3 +345,9 @@ tbody tr:hover { background: #fafcfa; }
 .isian-nomor { display: grid; gap: 4px; }
 .isian-nomor .form-error { display: block; margin: 0; font-size: 0.85rem; }
 .isian-nomor .form-error[hidden] { display: none; }
+
+/* Ekspor Coretax */
+.daftar-peringatan { margin: 8px 0 0; padding-left: 18px; color: var(--teks-lemah); }
+.daftar-peringatan li { margin-bottom: 6px; }
+.teks-kecil { font-size: 0.85em; }
+.aksi-kepala { display: flex; gap: 8px; flex-wrap: wrap; }

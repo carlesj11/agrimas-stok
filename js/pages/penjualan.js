@@ -6,6 +6,7 @@ import {
   namaKode, opsi, rpc, hariIni, tambahHari, tgl, stokGudang, barangPilihan, cekTanpaLanjutan, cekNomorGanda,
 } from '../dokumen.js';
 import { cetakFakturJual } from '../cetak-faktur.js';
+import { dialogCoretax } from '../coretax.js';
 
 const satuan = (m, id) => m.barangMap[id]?.satuan ?? '';
 const namaBarang = (m, id) => namaKode(m.barangMap[id]);
@@ -147,6 +148,7 @@ export const halamanFakturJual = halamanDaftar({
     { label: 'Total', kelas: 'kanan', isi: (r) => rupiah(r.total) },
   ],
   tombolBuat: { label: '+ Faktur Baru', aksi: formFakturJual },
+  tombolLain: [{ label: 'Ekspor Coretax', aksi: dialogCoretax }],
   bukaDetail: detailFakturJual,
 });
 
