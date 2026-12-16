@@ -68,7 +68,7 @@ async function formFakturJual(ctx, lama) {
     const fasilitas = k === '07' || k === '08';
     tambahanPajak.hidden = !fasilitas;
     if (!fasilitas) return;
-    isiOpsi(ketTambahan, KET_TAMBAHAN[k], null, awal ? lama?.ket_tambahan : (k === '08' ? 'TD.00501' : ''));
+    isiOpsi(ketTambahan, KET_TAMBAHAN[k], null, awal ? lama?.ket_tambahan : (k === '08' ? 'TD.00510' : ''));
     isiOpsi(capFasilitas, CAP_FASILITAS[k], 'Tidak Ada', awal ? lama?.cap_fasilitas : (k === '08' ? 'TD.01110' : ''));
     tambahanPajak.replaceChildren(
       isian('Keterangan Tambahan', ketTambahan, { wajib: true }),
