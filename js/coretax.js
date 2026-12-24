@@ -73,16 +73,6 @@ export const SATUAN_CORETAX = [
   ['UM.0013', 'Meter'], ['UM.0012', 'Meter Persegi'], ['UM.0034', 'Meter Kubik'], ['UM.0015', 'Sentimeter'],
 ];
 
-// Tebakan kode satuan dari teks satuan barang; yang tidak dikenali menjadi Lainnya.
-const TEBAK_SATUAN = {
-  KG: 'UM.0003', KILO: 'UM.0003', KILOGRAM: 'UM.0003', GR: 'UM.0004', GRAM: 'UM.0004', TON: 'UM.0001',
-  L: 'UM.0007', LT: 'UM.0007', LTR: 'UM.0007', LITER: 'UM.0007', LITRE: 'UM.0007',
-  PCS: 'UM.0021', PC: 'UM.0021', PIECE: 'UM.0021', BUAH: 'UM.0021', BH: 'UM.0021', BIJI: 'UM.0021',
-  UNIT: 'UM.0018', SET: 'UM.0019', LUSIN: 'UM.0017', BOX: 'UM.0022', BOKS: 'UM.0022', DUS: 'UM.0022',
-  KARTON: 'UM.0037', CTN: 'UM.0037', LEMBAR: 'UM.0020', LBR: 'UM.0020', ROLL: 'UM.0039', DRUM: 'UM.0036',
-  M: 'UM.0013', METER: 'UM.0013',
-};
-export const tebakSatuan = (satuan) => TEBAK_SATUAN[String(satuan ?? '').trim().toUpperCase()] ?? 'UM.0033';
 
 const r2 = (x) => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
 const angkaXml = (x) => String(r2(x));
@@ -120,7 +110,7 @@ export function buatXmlCoretax({ perusahaan, faktur, detail, customerMap, barang
   const perFaktur = new Map();
   for (const d of detail) (perFaktur.get(d.faktur_id) ?? perFaktur.set(d.faktur_id, []).get(d.faktur_id)).push(d);
 
-  const catatan = { tanpaIdentitas: new Set(), tanpaAlamat: new Set(), tanpaPpn: [], dilewati: [], satuanLainnya: new Set(), tanpaKode: [] };
+  const catatan = { tanpaIdentitas: new Set(), tanpaAlamat: new Set(), tanpaPpn: [], dilewati: [], tanpaKode: [] };
   const isi = [];
   let total = { dpp: 0, ppn: 0 };
 
@@ -167,8 +157,8 @@ export function buatXmlCoretax({ perusahaan, faktur, detail, customerMap, barang
       const ppn = r2((dppLain * vatRate) / 100);
       total.dpp += dpp; total.ppn += ppn;
       const brg = barangMap[b.barang_id] ?? {};
-      const unit = brg.satuan_coretax || tebakSatuan(brg.satuan);
-      if (!brg.satuan_coretax && unit === 'UM.0033' && brg.satuan) catatan.satuanLainnya.add(String(brg.satuan).toUpperCase());
+      // Satuan Coretax: dari Master Data → Barang bila diisi, selain itu Piece.
+      const unit = brg.satuan_coretax || 'UM.0021';
       return `        <GoodService>
           <Opt>A</Opt>
           <Code>${esc(digit(brg.kode_coretax).padStart(6, '0').slice(0, 6) || '000000')}</Code>
@@ -197,7 +187,7 @@ export function buatXmlCoretax({ perusahaan, faktur, detail, customerMap, barang
       <SellerIDTKU>${npwpPenjual}000000</SellerIDTKU>
       <BuyerTin>${b0.tin}</BuyerTin>
       <BuyerDocument>${b0.dok}</BuyerDocument>
-      <BuyerCountry>IND</BuyerCountry>
+      <BuyerCountry>IDN</BuyerCountry>
       ${b0.nomor ? `<BuyerDocumentNumber>${esc(b0.nomor)}</BuyerDocumentNumber>` : '<BuyerDocumentNumber />'}
       <BuyerName>${esc(f.nama_customer)}</BuyerName>
       <BuyerAdress>${esc(alamat || '-')}</BuyerAdress>
@@ -282,8 +272,7 @@ export function dialogCoretax() {
           daftar(`Faktur lama tanpa kode transaksi, memakai kode ${kode.value}`, c.tanpaKode),
           daftar('Customer tanpa NPWP/NIK yang valid, dikirim sebagai identitas "Other ID". Lengkapi di Master Data → Customer', [...c.tanpaIdentitas]),
           daftar('Customer tanpa alamat', [...c.tanpaAlamat]),
-          daftar(tanpaPpn.value === 'lewati' ? 'Faktur tanpa PPN, tidak dimasukkan' : 'Faktur tanpa PPN di aplikasi, PPN 11% dihitung otomatis', c.tanpaPpn),
-          daftar('Satuan yang dikirim sebagai "Lainnya" (UM.0033). Bisa diatur per barang di Master Data → Barang', [...c.satuanLainnya])),
+          daftar(tanpaPpn.value === 'lewati' ? 'Faktur tanpa PPN, tidak dimasukkan' : 'Faktur tanpa PPN di aplikasi, PPN 11% dihitung otomatis', c.tanpaPpn)),
       );
       toast(r.jumlah ? 'File XML Coretax sudah dibuat.' : 'Tidak ada faktur yang diekspor.');
     } catch (err) {

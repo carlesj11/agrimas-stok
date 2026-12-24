@@ -31,7 +31,7 @@ export const halamanBarang = halamanMaster({
     { key: 'harga_beli', label: 'Harga Beli Standar (Rp)', type: 'number', hint: 'Dipakai bila supplier belum punya harga khusus.' },
     { key: 'stok_minimum', label: 'Stok Minimum', type: 'number', hint: 'Muncul di Beranda bila stok di bawah angka ini.' },
     { key: 'kode_coretax', label: 'Kode Barang Coretax', placeholder: '000000', hint: '6 digit untuk faktur pajak. Kosongkan untuk 000000.' },
-    { key: 'satuan_coretax', label: 'Satuan Coretax', type: 'select', options: SATUAN_CORETAX.map(([v, n]) => ({ value: v, label: `${n} (${v})` })), hint: 'Kosong (-) = ditebak dari satuan; yang tidak dikenali menjadi Lainnya.' },
+    { key: 'satuan_coretax', label: 'Satuan Coretax', type: 'select', options: SATUAN_CORETAX.map(([v, n]) => ({ value: v, label: `${n} (${v})` })), hint: 'Kosong (-) = Piece.' },
     fKet,
   ],
   aksiTambahan: (r) => h('button', { class: 'tombol tombol-kecil', onclick: () => detailBarang(r) }, 'Detail'),
